@@ -85,6 +85,10 @@ Push a tag `v<major>.<minor>.<patch>` (for example `git tag v0.2.0 && git push o
 
 Posts do not need a release: with `contentSync.enabled`, a CronJob copies `content/posts/` of `main` into the posts bucket, and the backend reads the bucket again when its cache expires.
 
+## Metrics
+
+The backend serves Prometheus metrics on `DEV_BLOG_METRICS_PORT` (0, the default, disables them; the chart sets 9100): `http_requests_total` and `http_request_duration_seconds` by route template, `blog_cache_lookups_total`, `blog_s3_errors_total` and `blog_posts`. They are on their own port so the HTTPRoute (which sends `/api/*` to the backend) never publishes them. `backend.metrics.serviceMonitor.enabled` adds a `ServiceMonitor`.
+
 ## Code Style — Backend (Python)
 
 ### Formatting & Linting

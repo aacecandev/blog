@@ -13,6 +13,12 @@ spec:
       targetPort: http
       protocol: TCP
       name: http
+    {{- if .Values.backend.metrics.enabled }}
+    - port: {{ .Values.backend.metrics.port }}
+      targetPort: metrics
+      protocol: TCP
+      name: metrics
+    {{- end }}
   selector:
     app.kubernetes.io/name: {{ include "blog.name" . }}
     app.kubernetes.io/instance: {{ .Release.Name }}

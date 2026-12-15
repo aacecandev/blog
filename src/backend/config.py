@@ -59,6 +59,9 @@ class Settings(BaseSettings):
     ollama_url: str = Field(default="http://localhost:11434")
     ollama_model: str = Field(default="llama3.1:8b")
 
+    # Prometheus metrics on their own port (0 disables them)
+    metrics_port: int = Field(default=0, ge=0, le=65535)
+
     # Caching
     cache_ttl_seconds: int = Field(default=300, ge=0, le=86400)
 
