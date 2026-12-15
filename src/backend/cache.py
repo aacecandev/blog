@@ -11,6 +11,7 @@ from typing import Any
 from cachetools import TTLCache
 
 from .config import logger, settings
+from .metrics import POSTS, record_cache_lookup
 
 # Cache size constants
 MAX_INDIVIDUAL_POST_CACHE = 512  # Max number of individual posts to cache
@@ -36,6 +37,7 @@ def get_posts_list_cached() -> Any | None:
         Cached list of PostSummary objects, or None if not cached.
     """
     result = _posts_list_cache.get("posts_list")
+    record_cache_lookup("posts_list", result is not None)
     if result is not None:
         logger.debug("Cache hit for posts list")
     return result
@@ -48,6 +50,7 @@ def set_posts_list_cached(value: Any) -> None:
         value: List of PostSummary objects to cache.
     """
     _posts_list_cache["posts_list"] = value
+    POSTS.set(len(value) if value else 0)
     logger.debug("Cached posts list with %d items", len(value) if value else 0)
 
 
@@ -61,6 +64,7 @@ def get_post_cached(slug: str) -> Any | None:
         Cached PostDetail object, or None if not cached.
     """
     result = _post_cache.get(slug)
+    record_cache_lookup("post", result is not None)
     if result is not None:
         logger.debug("Cache hit for post: %s", slug)
     return result

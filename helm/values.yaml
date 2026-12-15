@@ -11,6 +11,15 @@ backend:
     pullPolicy: IfNotPresent
   replicas: 1
   port: 8000
+  # Prometheus metrics on their own port, never behind the HTTPRoute.
+  metrics:
+    enabled: true
+    port: 9100
+    serviceMonitor:
+      # Needs the Prometheus operator CRDs.
+      enabled: false
+      interval: 30s
+      labels: {}
   s3:
     accessKey: ""  # set via CI: --set backend.s3.accessKey=$SEAWEEDFS_ACCESS_KEY
     secretKey: ""  # set via CI: --set backend.s3.secretKey=$SEAWEEDFS_SECRET_KEY

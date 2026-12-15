@@ -28,6 +28,7 @@ from .cache import (
 )
 from .config import logger, settings
 from .middleware import RateLimitMiddleware, RequestLoggingMiddleware
+from .metrics import MetricsMiddleware, start_metrics_server
 from .telemetry import init_telemetry, instrument_fastapi
 from .content_store import ContentError, list_post_slugs, load_post_by_slug
 from .models import (
@@ -65,6 +66,9 @@ app = FastAPI(
 # Initialize OpenTelemetry tracing (if enabled)
 init_telemetry(settings.app_name)
 instrument_fastapi(app)
+
+# Prometheus request metrics (served on DEV_BLOG_METRICS_PORT, not on this app)
+app.add_middleware(MetricsMiddleware)
 
 # Add request logging middleware (outermost - runs first/last)
 app.add_middleware(RequestLoggingMiddleware)
@@ -152,7 +156,8 @@ async def general_exception_handler(request: Request, exc: Exception) -> JSONRes
 
 @app.on_event("startup")
 async def startup_event() -> None:
-    """Log startup information."""
+    """Start the metrics server and log startup information."""
+    start_metrics_server(settings.metrics_port)
     logger.info(
         "Starting %s (env=%s, s3=%s, cache_ttl=%ds)",
         settings.app_name,

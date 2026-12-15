@@ -31,7 +31,8 @@ RUN uv pip install \
     cachetools==5.3.3 \
     pydantic-settings==2.4.0 \
     python-dotenv==1.0.1 \
-    httpx>=0.25.2
+    httpx>=0.25.2 \
+    prometheus-client==0.26.0
 
 ###############################
 # Runtime: Alpine slim image  #

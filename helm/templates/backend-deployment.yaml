@@ -32,7 +32,16 @@ spec:
             - name: http
               containerPort: {{ .Values.backend.port }}
               protocol: TCP
+            {{- if .Values.backend.metrics.enabled }}
+            - name: metrics
+              containerPort: {{ .Values.backend.metrics.port }}
+              protocol: TCP
+            {{- end }}
           env:
+            {{- if .Values.backend.metrics.enabled }}
+            - name: DEV_BLOG_METRICS_PORT
+              value: {{ .Values.backend.metrics.port | quote }}
+            {{- end }}
             {{- range $key, $value := .Values.backend.env }}
             {{- if $value }}
             - name: {{ $key }}

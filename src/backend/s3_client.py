@@ -13,6 +13,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 from .cache import get_slug_map_cached, set_slug_map_cached
 from .config import logger, settings
+from .metrics import S3_ERRORS
 
 # Singleton S3 client instance
 _s3_client: BaseClient | None = None
@@ -21,9 +22,12 @@ _s3_client: BaseClient | None = None
 class S3Error(Exception):
     """Custom exception for S3 operations."""
 
-    def __init__(self, message: str, original_error: Exception | None = None):
+    def __init__(
+        self, message: str, original_error: Exception | None = None, operation: str = "other"
+    ):
         super().__init__(message)
         self.original_error = original_error
+        S3_ERRORS.labels(operation=operation).inc()
 
 
 def get_s3_client() -> BaseClient:
@@ -102,11 +106,11 @@ def list_markdown_keys(prefix: str | None = None) -> list[str]:
         else:
             logger.error("S3 ClientError (%s): %s", error_code, error_msg)
 
-        raise S3Error(f"Failed to list S3 objects: {error_msg}", e) from e
+        raise S3Error(f"Failed to list S3 objects: {error_msg}", e, operation="list") from e
 
     except BotoCoreError as e:
         logger.error("AWS connectivity error: %s", str(e))
-        raise S3Error(f"AWS connectivity error: {str(e)}", e) from e
+        raise S3Error(f"AWS connectivity error: {str(e)}", e, operation="list") from e
 
 
 def get_object_text(key: str) -> str:
@@ -126,7 +130,7 @@ def get_object_text(key: str) -> str:
     bucket = settings.s3_bucket
 
     if not bucket:
-        raise S3Error("S3 bucket not configured")
+        raise S3Error("S3 bucket not configured", operation="get")
 
     try:
         logger.debug("Fetching S3 object: s3://%s/%s", bucket, key)
@@ -142,15 +146,15 @@ def get_object_text(key: str) -> str:
             raise FileNotFoundError(f"S3 object not found: {key}") from e
 
         logger.error("S3 error fetching %s: %s", key, str(e))
-        raise S3Error(f"Failed to fetch S3 object: {key}", e) from e
+        raise S3Error(f"Failed to fetch S3 object: {key}", e, operation="get") from e
 
     except BotoCoreError as e:
         logger.error("AWS connectivity error fetching %s: %s", key, str(e))
-        raise S3Error(f"AWS connectivity error: {str(e)}", e) from e
+        raise S3Error(f"AWS connectivity error: {str(e)}", e, operation="get") from e
 
     except UnicodeDecodeError as e:
         logger.error("Failed to decode S3 object as UTF-8: %s", key)
-        raise S3Error(f"Failed to decode object as UTF-8: {key}", e) from e
+        raise S3Error(f"Failed to decode object as UTF-8: {key}", e, operation="get") from e
 
 
 def get_slug_to_key_map() -> dict[str, str]:
