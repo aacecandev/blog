@@ -79,6 +79,12 @@ docker compose up --build     # api:8000 + web:8080
 docker compose up api         # backend only
 ```
 
+## Releases
+
+Push a tag `v<major>.<minor>.<patch>` (for example `git tag v0.2.0 && git push origin v0.2.0`). `.github/workflows/release.yml` publishes `ghcr.io/aacecandev/blog/backend:<version>`, `ghcr.io/aacecandev/blog/frontend:<version>` and the chart `oci://ghcr.io/aacecandev/charts/blog` with that version; the image tags default to the chart `appVersion`. The homelab deploys the newest chart with Flux.
+
+Posts do not need a release: with `contentSync.enabled`, a CronJob copies `content/posts/` of `main` into the posts bucket, and the backend reads the bucket again when its cache expires.
+
 ## Code Style — Backend (Python)
 
 ### Formatting & Linting

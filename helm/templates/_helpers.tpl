@@ -24,16 +24,16 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 
 {{- define "blog.backendImage" -}}
 {{- if .Values.backend.image.repository -}}
-{{- printf "%s:%s" .Values.backend.image.repository (.Values.backend.image.tag | default "latest") -}}
+{{- printf "%s:%s" .Values.backend.image.repository (.Values.backend.image.tag | default .Chart.AppVersion) -}}
 {{- else -}}
-{{- printf "%s/backend:%s" .Values.global.imageRegistry (.Values.backend.image.tag | default "latest") -}}
+{{- printf "%s/backend:%s" .Values.global.imageRegistry (.Values.backend.image.tag | default .Chart.AppVersion) -}}
 {{- end -}}
 {{- end -}}
 
 {{- define "blog.frontendImage" -}}
 {{- if .Values.frontend.image.repository -}}
-{{- printf "%s:%s" .Values.frontend.image.repository (.Values.frontend.image.tag | default "latest") -}}
+{{- printf "%s:%s" .Values.frontend.image.repository (.Values.frontend.image.tag | default .Chart.AppVersion) -}}
 {{- else -}}
-{{- printf "%s/frontend:%s" .Values.global.imageRegistry (.Values.frontend.image.tag | default "latest") -}}
+{{- printf "%s/frontend:%s" .Values.global.imageRegistry (.Values.frontend.image.tag | default .Chart.AppVersion) -}}
 {{- end -}}
 {{- end -}}
