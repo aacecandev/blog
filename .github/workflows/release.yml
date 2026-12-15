@@ -1,0 +1,58 @@
+# Publishes a release to GitHub Container Registry.
+# Trigger: a tag v<major>.<minor>.<patch> (for example v0.2.0).
+#
+# - Images: ghcr.io/aacecandev/blog/backend:<version>, ghcr.io/aacecandev/blog/frontend:<version>
+# - Chart:  oci://ghcr.io/aacecandev/charts/blog, version <version> (appVersion <version>)
+#
+# Only GITHUB_TOKEN is used (packages: write). The homelab deploys the newest
+# chart version with Flux (OCIRepository with a semver range).
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE_PREFIX: ghcr.io/aacecandev/blog
+  CHART_REGISTRY: oci://ghcr.io/aacecandev/charts
+  HELM_IMAGE: docker.io/alpine/helm:4.3.3@sha256:7a67b35df96f2ebc295072d4748a82853224c8ea70eed5aaddc107482d0589ba
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Version from the tag
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - name: Log in to ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and push the backend image
+        run: |
+          docker build -t "${IMAGE_PREFIX}/backend:${VERSION}" -f src/backend/Dockerfile src/backend
+          docker push "${IMAGE_PREFIX}/backend:${VERSION}"
+
+      - name: Build and push the frontend image
+        run: |
+          docker build --build-arg VITE_API_URL=/api -t "${IMAGE_PREFIX}/frontend:${VERSION}" -f src/frontend/Dockerfile src/frontend
+          docker push "${IMAGE_PREFIX}/frontend:${VERSION}"
+
+      - name: Package and push the chart
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work -v "$HOME/.docker:/root/.docker:ro" \
+            -e DOCKER_CONFIG=/root/.docker --entrypoint sh "${HELM_IMAGE}" -c "
+              helm package ./helm --version ${VERSION} --app-version ${VERSION} &&
+              helm push blog-${VERSION}.tgz ${CHART_REGISTRY}"

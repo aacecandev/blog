@@ -1,13 +1,14 @@
 global:
-  imageRegistry: registry.aacecan.com/aacecan/apps/blog
+  # Released images (GitHub Actions, .github/workflows/release.yml).
+  imageRegistry: ghcr.io/aacecandev/blog
 
 imagePullSecrets: []
 
 backend:
   image:
     repository: ""  # defaults to global.imageRegistry/backend
-    tag: latest
-    pullPolicy: Always  # latest tags must always pull to avoid stale cache
+    tag: ""  # defaults to the chart appVersion (the release version)
+    pullPolicy: IfNotPresent
   replicas: 1
   port: 8000
   s3:
@@ -35,8 +36,8 @@ backend:
 frontend:
   image:
     repository: ""  # defaults to global.imageRegistry/frontend
-    tag: latest
-    pullPolicy: Always  # latest tags must always pull to avoid stale cache
+    tag: ""  # defaults to the chart appVersion (the release version)
+    pullPolicy: IfNotPresent
   replicas: 1
   port: 80
   resources:
@@ -54,3 +55,23 @@ httproute:
     name: main
     namespace: gateway-system
     sectionName: https
+
+# Copies content/posts/ of a branch of this repository into the posts bucket
+# every schedule; the backend reads the bucket again when its cache expires.
+# Uses the S3 endpoint, bucket and prefix of backend.env and the credentials
+# Secret blog-s3-credentials (keys DEV_BLOG_S3_ACCESS_KEY, DEV_BLOG_S3_SECRET_KEY).
+contentSync:
+  enabled: false
+  schedule: "*/10 * * * *"
+  repository: https://github.com/aacecandev/blog.git
+  branch: main
+  path: content/posts
+  credentialsSecret: blog-s3-credentials
+  gitImage: docker.io/alpine/git:2.56.1@sha256:af4922c521d27bb75cb34e3c88c763134fec1d454a8e1f857a17558f5ea52fb1
+  awsImage: docker.io/amazon/aws-cli:2.44.0@sha256:1afa1f6e3d188721ec4fb03bea56f7974e621f0e29adccffa0533fcd01f198ce
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
